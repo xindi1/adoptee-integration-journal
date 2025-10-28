@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adoptee Integration Journal</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root{
+      --bg: #0b0b0c; --panel:#151517; --text:#f2f2f3; --muted:#b3b3b8;
+      --accent:#5dd1ff; --accent2:#9d7bff; --warn:#ffb84d; --ok:#7dff9d;
+      --danger:#ff6b6b; --border:#2a2a2e; --input:#1c1c20;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+         background:var(--bg);color:var(--text);}
+    header{position:sticky;top:0;background:linear-gradient(0deg,rgba(11,11,12,.75),rgba(11,11,12,1));
+            backdrop-filter: blur(6px);z-index:10;border-bottom:1px solid var(--border);}
+    .wrap{max-width:1000px;margin:0 auto;padding:16px;}
+    h1{font-size:1.4rem;margin:0 0 8px 0;letter-spacing:.3px}
+    .subtitle{color:var(--muted);font-size:.95rem;margin-bottom:8px}
+    .grid{display:grid;gap:16px}
+    @media(min-width:900px){.grid-cols-2{grid-template-columns:1fr 1fr}}
+    section.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+    label{display:block;margin:8px 0 6px 0;color:var(--muted);font-size:.9rem}
+    input[type="date"], input[type="text"], textarea, select{
+        width:100%;background:var(--input);color:var(--text);
+        border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:1rem;
+        outline:none;
+    }
+    textarea{min-height:120px;resize:vertical;line-height:1.5}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{appearance:none;border:1px solid var(--border);background:#1d1d22;color:var(--text);
+         padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn:hover{border-color:#3a3a40}
+    .btn.accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08131a;border:none}
+    .btn.warn{background:var(--warn);color:#111;font-weight:700;border:none}
+    .btn.ghost{background:transparent;border:1px dashed var(--border);color:var(--muted)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{border:1px solid var(--border);background:#131318;color:var(--muted);
+          padding:6px 10px;border-radius:999px;font-size:.88rem;cursor:pointer}
+    .chip.active{background:#222230;color:#dbeafe;border-color:#2b3a55}
+    .meta{color:var(--muted);font-size:.86rem}
+    .list{display:grid;gap:10px}
+    .card{background:#111115;border:1px solid var(--border);border-radius:12px;padding:12px}
+    .card h4{margin:0 0 4px 0}
+    .muted{color:var(--muted)}
+    .right{margin-left:auto}
+    .success{color:var(--ok)}
+    .danger{color:var(--danger)}
+    .notice{background:#10161b;border-left:3px solid var(--accent);padding:10px;border-radius:8px;margin:8px 0}
+    .small{font-size:.88rem}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;background:#0f1216;border:1px solid #1f2730;padding:2px 6px;border-radius:6px}
+    .footer{color:var(--muted);font-size:.85rem;text-align:center;padding:18px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Adoptee Integration Journal</h1>
+      <div class="subtitle">A daily bridge between <em>the child who was separated</em> and <em>the adult seeking coherence</em>.</div>
+    </div>
+  </header>
+
+  <main class="wrap grid" style="margin-top:12px">
+    <section class="panel">
+      <h3 style="margin-top:0">New Entry</h3>
+      <div class="grid grid-cols-2">
+        <div>
+          <label for="date">Date</label>
+          <input id="date" type="date">
+        </div>
+        <div>
+          <label for="theme">Weekly Theme (auto)</label>
+          <input id="theme" type="text" readonly>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2" style="margin-top:8px">
+        <div>
+          <label for="opening">Grounding — body check</label>
+          <input id="opening" type="text" placeholder="Where is today's weight in my body?">
+        </div>
+        <div>
+          <label for="tags">Tags</label>
+          <div class="chips" id="tagChips"></div>
+          <input id="tagsCustom" type="text" placeholder="Add custom tag and press Enter">
+        </div>
+      </div>
+
+      <label for="inner">Inner Voice — Infant Adoptee</label>
+      <textarea id="inner" placeholder="What do I wish someone understood about me today? When did I feel unseen or disconnected?"></textarea>
+
+      <label for="adult">Integrator Voice — Adult Self</label>
+      <textarea id="adult" placeholder="I hear you saying… That makes sense because… You’re allowed to feel that — and I can hold it now."></textarea>
+
+      <label for="closing">Closing / Containment</label>
+      <textarea id="closing" placeholder="Acknowledge both voices, note insight, end with a line of care (e.g., ‘Both parts of me deserve peace.’)"></textarea>
+
+      <div class="row" style="margin-top:10px">
+        <button class="btn accent" id="saveBtn">Save Entry</button>
+        <button class="btn" id="newBtn">New</button>
+        <span class="meta" id="wordStats"></span>
+        <span class="right meta">All data saved on-device via <span class="kbd">localStorage</span>.</span>
+      </div>
+      <div id="saveMsg" class="meta success" style="margin-top:6px"></div>
+    </section>
+
+    <section class="panel">
+      <h3 style="margin-top:0">Entries</h3>
+      <div class="row">
+        <input id="search" type="text" placeholder="Search text or tag (e.g., Loss, Isolation)">
+        <button class="btn" id="filterToday">Today</button>
+        <button class="btn" id="clearFilter">Clear</button>
+        <button class="btn" id="exportJson">Export JSON</button>
+        <button class="btn" id="exportCsv">Export CSV</button>
+        <label class="btn ghost" for="importFile">Import JSON</label>
+        <input id="importFile" type="file" accept="application/json" style="display:none">
+      </div>
+      <div class="meta small notice">
+        Tip: Tag each entry with one or more of these anchors — Loss, Belonging, Connection, Reunion, Isolation, Future, Legacy. Add your own as needed.
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+  </main>
+
+  <div class="footer">Made for a lifelong conversation between parts of self. Offline-capable. Install to Home Screen for easiest access.</div>
+
+  <script>
+    // --- Utility ---
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const storeKey = 'adopteeIntegrationJournal.v1';
+
+    const defaultTags = ['Loss','Belonging','Connection','Reunion','Isolation','Future','Legacy'];
+
+    function loadEntries(){
+      try { return JSON.parse(localStorage.getItem(storeKey) || '[]'); }
+      catch(e){ return []; }
+    }
+    function saveEntries(entries){
+      localStorage.setItem(storeKey, JSON.stringify(entries));
+    }
+    function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-6); }
+
+    // --- Weekly theme auto-calc over a 6-week cycle ---
+    const themes = ['Origins','Belonging','Loss','Connection','Future Self','Legacy'];
+    function themeForDate(d){
+      const onejan = new Date(d.getFullYear(),0,1);
+      const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay()+1) / 7); // basic week number
+      return themes[(week - 1) % themes.length];
+    }
+
+    function toISODateInput(d){
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function wordCount(s){
+      return (s||'').trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function refreshStats(){
+      const total = wordCount($('#inner').value) + wordCount($('#adult').value) + wordCount($('#closing').value);
+      $('#wordStats').textContent = total ? `${total} words` : '';
+    }
+
+    function renderTags(current=[]) {
+      const wrap = $('#tagChips');
+      wrap.innerHTML = '';
+      const tagSet = new Set([...(JSON.parse(localStorage.getItem('tags')||'[]')), ...defaultTags]);
+      tagSet.forEach(t => {
+        const el = document.createElement('button');
+        el.className = 'chip'+(current.includes(t)?' active':'');
+        el.textContent = t;
+        el.onclick = () => {
+          if(current.includes(t)) current = current.filter(x => x!==t);
+          else current.push(t);
+          renderTags(current);
+        };
+        wrap.appendChild(el);
+      });
+      wrap.dataset.current = JSON.stringify(current);
+    }
+
+    function currentTags(){
+      try { return JSON.parse($('#tagChips').dataset.current || '[]'); } catch(e){ return []; }
+    }
+
+    function clearForm(){
+      const d = new Date();
+      $('#date').value = toISODateInput(d);
+      $('#theme').value = themeForDate(d);
+      $('#opening').value = '';
+      $('#inner').value = '';
+      $('#adult').value = '';
+      $('#closing').value = '';
+      renderTags([]);
+      refreshStats();
+      $('#saveMsg').textContent='';
+      editingId = null;
+    }
+
+    // --- List rendering ---
+    function renderList(filter=''){
+      const entries = loadEntries().sort((a,b)=> b.created - a.created);
+      const list = $('#list');
+      list.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const today = toISODateInput(new Date());
+      const filtered = entries.filter(e => {
+        const hay = [e.date, e.theme, e.opening, e.inner, e.adult, e.closing, ...(e.tags||[])].join(' ').toLowerCase();
+        return q ? hay.includes(q) : true;
+      });
+      if(filtered.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'meta muted';
+        empty.textContent = 'No entries yet.';
+        list.appendChild(empty);
+        return;
+      }
+      filtered.forEach(e => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const title = document.createElement('h4');
+        title.innerHTML = `${e.date} — <span class="muted">${e.theme}</span>`;
+        const meta = document.createElement('div');
+        meta.className = 'meta small muted';
+        const tagStr = (e.tags||[]).map(t=>`#${t}`).join(' ');
+        meta.textContent = tagStr;
+        const preview = document.createElement('div');
+        preview.className='small';
+        preview.textContent = (e.inner||'').slice(0,160) + ((e.inner||'').length>160?'…':'');
+        const row = document.createElement('div');
+        row.className='row';
+        const edit = document.createElement('button');
+        edit.className='btn';
+        edit.textContent='Edit';
+        edit.onclick = () => loadIntoForm(e.id);
+        const del = document.createElement('button');
+        del.className='btn';
+        del.textContent='Delete';
+        del.onclick = () => {
+          if(confirm('Delete this entry?')){
+            const after = loadEntries().filter(x=>x.id!==e.id);
+            saveEntries(after);
+            renderList($('#search').value);
+          }
+        };
+        const wc = document.createElement('span');
+        wc.className='meta right';
+        wc.textContent = `${e.wordCount||0} words`;
+        card.appendChild(title);
+        card.appendChild(meta);
+        card.appendChild(preview);
+        row.appendChild(edit);
+        row.appendChild(del);
+        row.appendChild(wc);
+        card.appendChild(row);
+        list.appendChild(card);
+      });
+    }
+
+    function loadIntoForm(id){
+      const e = loadEntries().find(x=>x.id===id);
+      if(!e) return;
+      editingId = id;
+      $('#date').value = e.date;
+      $('#theme').value = e.theme;
+      $('#opening').value = e.opening||'';
+      $('#inner').value = e.inner||'';
+      $('#adult').value = e.adult||'';
+      $('#closing').value = e.closing||'';
+      renderTags(e.tags||[]);
+      refreshStats();
+      window.scrollTo({top:0,behavior:'smooth'});
+      $('#saveMsg').textContent = 'Loaded entry for editing.';
+    }
+
+    function exportJSON(){
+      const data = JSON.stringify(loadEntries(), null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'adoptee_integration_journal.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV(){
+      const entries = loadEntries();
+      const cols = ['id','date','theme','tags','opening','inner','adult','closing','wordCount','created'];
+      const header = cols.join(',')+'\n';
+      const escape = s => '"'+String(s).replace(/"/g,'""')+'"';
+      const rows = entries.map(e => [
+        e.id, e.date, e.theme, (e.tags||[]).join('|'), e.opening||'', e.inner||'', e.adult||'', e.closing||'', e.wordCount||0, e.created
+      ].map(escape).join(',')).join('\n');
+      const blob = new Blob([header+rows], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'adoptee_integration_journal.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(file){
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if(Array.isArray(data)){
+            // merge by id (update or add)
+            const map = new Map(loadEntries().map(e=>[e.id,e]));
+            data.forEach(e => map.set(e.id, e));
+            saveEntries(Array.from(map.values()));
+            renderList($('#search').value);
+            $('#saveMsg').textContent = 'Import complete.';
+          } else {
+            alert('Invalid JSON format.');
+          }
+        } catch(e){
+          alert('Could not parse JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Service worker registration ---
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+
+    // --- Init ---
+    let editingId = null;
+    function saveEntry(){
+      const d = $('#date').value || toISODateInput(new Date());
+      const entry = {
+        id: editingId || uid(),
+        date: d,
+        theme: $('#theme').value || themeForDate(new Date(d)),
+        opening: $('#opening').value.trim(),
+        inner: $('#inner').value.trim(),
+        adult: $('#adult').value.trim(),
+        closing: $('#closing').value.trim(),
+        tags: currentTags(),
+        wordCount: wordCount($('#inner').value)+wordCount($('#adult').value)+wordCount($('#closing').value),
+        created: editingId ? (loadEntries().find(e=>e.id===editingId)||{}).created : Date.now()
+      };
+      const entries = loadEntries();
+      const idx = entries.findIndex(e=>e.id===entry.id);
+      if(idx>-1) entries[idx] = entry; else entries.push(entry);
+      saveEntries(entries);
+      $('#saveMsg').textContent = 'Saved locally.';
+      editingId = entry.id;
+      renderList($('#search').value);
+    }
+
+    // Tag chip setup + custom add
+    function addCustomTag(tag){
+      tag = tag.trim();
+      if(!tag) return;
+      const tags = new Set(JSON.parse(localStorage.getItem('tags')||'[]'));
+      tags.add(tag);
+      localStorage.setItem('tags', JSON.stringify(Array.from(tags)));
+      const current = currentTags();
+      current.push(tag);
+      renderTags(current);
+    }
+
+    // Event wiring
+    $('#saveBtn').addEventListener('click', saveEntry);
+    $('#newBtn').addEventListener('click', clearForm);
+    $('#importFile').addEventListener('change', e => {
+      if(e.target.files && e.target.files[0]) importJSON(e.target.files[0]);
+    });
+    $('#exportJson').addEventListener('click', exportJSON);
+    $('#exportCsv').addEventListener('click', exportCSV);
+    $('#tagsCustom').addEventListener('keydown', e => {
+      if(e.key==='Enter'){ e.preventDefault(); addCustomTag(e.target.value); e.target.value=''; }
+    });
+    $('#inner').addEventListener('input', refreshStats);
+    $('#adult').addEventListener('input', refreshStats);
+    $('#closing').addEventListener('input', refreshStats);
+    $('#search').addEventListener('input', e => renderList(e.target.value));
+    $('#filterToday').addEventListener('click', () => $('#search').value = toISODateInput(new Date()));
+    $('#clearFilter').addEventListener('click', () => { $('#search').value=''; renderList(''); });
+
+    // First-load defaults
+    clearForm();
+    renderList('');
+    // If user picks a manual date, refresh theme
+    $('#date').addEventListener('change', () => {
+      const d = new Date($('#date').value);
+      if(!isNaN(d)) $('#theme').value = themeForDate(d);
+    });
+  </script>
+</body>
+</html>
